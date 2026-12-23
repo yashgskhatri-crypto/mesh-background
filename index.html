@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CC — Experiment Waitlist</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,1..1000&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Google Sans Flex"', '"Google Sans Regular"', '"Google Sans"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Default typography using Google Sans Flex at weight 440 */
+    body {
+      font-family: "Google Sans Flex", "Google Sans Regular", "Google Sans", Inter, system-ui, -apple-system, sans-serif;
+      font-weight: 440;
+      font-variation-settings: "wght" 440;
+    }
+
+    /* Ambient aurora background canvas */
+    .stage {
+      background-color: #f8f9fa;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Subtle film grain overlay to prevent gradient banding */
+    .grain-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.032;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    /* Animated radial aurora blobs cycling through blue -> amber -> mint/teal -> blue */
+    .aurora-container {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .aurora-blob {
+      position: absolute;
+      border-radius: 9999px;
+      filter: blur(110px);
+      will-change: transform, opacity, background-color;
+    }
+
+    .blob-primary {
+      right: -8%;
+      top: 10%;
+      width: min(58vw, 760px);
+      height: min(78vh, 740px);
+      opacity: 0.72;
+      background: radial-gradient(circle at 45% 45%, #4f9eff 0%, #7eb8ff 42%, transparent 72%);
+      animation: cyclePrimary 24s ease-in-out infinite, floatPrimary 18s ease-in-out infinite alternate;
+    }
+
+    .blob-secondary {
+      right: 6%;
+      bottom: -14%;
+      width: min(48vw, 620px);
+      height: min(64vh, 600px);
+      opacity: 0.65;
+      background: radial-gradient(circle at 50% 50%, #3b82f6 0%, #93c5fd 45%, transparent 74%);
+      animation: cycleSecondary 24s ease-in-out infinite, floatSecondary 21s ease-in-out infinite alternate;
+    }
+
+    @keyframes cyclePrimary {
+      0%, 100% {
+        background-color: #4f9eff;
+        filter: blur(115px) hue-rotate(0deg) saturate(1.1);
+      }
+      33% {
+        background-color: #f5b951;
+        filter: blur(125px) hue-rotate(155deg) saturate(1.05);
+      }
+      66% {
+        background-color: #34d399;
+        filter: blur(120px) hue-rotate(-55deg) saturate(1.05);
+      }
+    }
+
+    @keyframes cycleSecondary {
+      0%, 100% {
+        background-color: #3b82f6;
+        filter: blur(120px) hue-rotate(0deg) saturate(1.15);
+      }
+      33% {
+        background-color: #f97316;
+        filter: blur(130px) hue-rotate(165deg) saturate(1.1);
+      }
+      66% {
+        background-color: #10b981;
+        filter: blur(125px) hue-rotate(-60deg) saturate(1.08);
+      }
+    }
+
+    @keyframes floatPrimary {
+      0% {
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+      50% {
+        transform: translate3d(-4%, 6%, 0) scale(1.08);
+      }
+      100% {
+        transform: translate3d(3%, -5%, 0) scale(0.96);
+      }
+    }
+
+    @keyframes floatSecondary {
+      0% {
+        transform: translate3d(0, 0, 0) scale(0.95);
+      }
+      50% {
+        transform: translate3d(-6%, -7%, 0) scale(1.06);
+      }
+      100% {
+        transform: translate3d(4%, 4%, 0) scale(1);
+      }
+    }
+
+    /* Frosted status card matching Google Labs aesthetic */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      box-shadow:
+        0 10px 35px -10px rgba(15, 23, 42, 0.06),
+        0 2px 6px rgba(15, 23, 42, 0.03);
+    }
+
+    /* Toast notification animation */
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translate(-50%, 16px);
+      }
+      to {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+    }
+
+    .toast-enter {
+      animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="stage min-h-screen text-[#1f1f1f] font-sans antialiased selection:bg-blue-100 selection:text-blue-900">
+  <!-- Ambient Animated Aurora Background -->
+  <div class="aurora-container" aria-hidden="true">
+    <div class="aurora-blob blob-primary"></div>
+    <div class="aurora-blob blob-secondary"></div>
+  </div>
+  <div class="grain-overlay" aria-hidden="true"></div>
+
+  <!-- Main Page Wrapper -->
+  <div class="relative z-10 flex min-h-screen flex-col">
+    <!-- Header Bar -->
+    <header class="flex w-full items-center justify-between px-6 py-5 sm:px-8 sm:py-6">
+      <!-- Left: Brand Mark & Experiment Pill -->
+      <div class="flex items-center gap-2.5">
+        <a
+          href="#"
+          onclick="showToast('You are already on the CC Experiment page.'); return false;"
+          class="flex items-center focus:outline-none"
+          aria-label="CC Home"
+        >
+          <!-- Minimal geometric CC monogram -->
+          <svg
+            width="36"
+            height="22"
+            viewBox="0 0 36 22"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            class="text-[#1f1f1f]"
+          >
+            <path
+              d="M14.5 6.8C13.3 5.4 11.5 4.5 9.5 4.5C5.91015 4.5 3 7.41015 3 11C3 14.5899 5.91015 17.5 9.5 17.5C11.5 17.5 13.3 16.6 14.5 15.2"
+              stroke="currentColor"
+              stroke-width="2.7"
+              stroke-linecap="round"
+            />
+            <path
+              d="M31.5 6.8C30.3 5.4 28.5 4.5 26.5 4.5C22.9101 4.5 20 7.41015 20 11C20 14.5899 22.9101 17.5 26.5 17.5C28.5 17.5 30.3 16.6 31.5 15.2"
+              stroke="currentColor"
+              stroke-width="2.7"
+              stroke-linecap="round"
+            />
+          </svg>
+        </a>
+        <span
+          class="inline-flex items-center rounded-full border border-[#1f1f1f]/20 bg-white/40 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.08em] text-[#3c4043] backdrop-blur-sm"
+        >
+          Experiment
+        </span>
+      </div>
+
+      <!-- Right: Community Icon & Profile Avatar -->
+      <div class="flex items-center gap-3">
+        <button
+          type="button"
+          onclick="showToast('Community Discord coming soon for early CC testers.')"
+          class="flex h-9 w-9 items-center justify-center rounded-full text-[#1f1f1f] transition hover:bg-black/5 focus:outline-none focus:ring-2 focus:ring-black/10"
+          aria-label="Join Community"
+        >
+          <!-- Discord-style minimal icon -->
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+            <path
+              d="M19.27 5.33C17.94 4.71 16.5 4.26 15 4a.09.09 0 0 0-.07.03c-.18.33-.39.76-.53 1.09a16.09 16.09 0 0 0-4.8 0c-.14-.34-.35-.76-.54-1.09-.01-.02-.04-.03-.07-.03-1.5.26-2.93.71-4.27 1.33-.01 0-.02.01-.03.02-2.72 4.07-3.47 8.03-3.1 11.95 0 .02.01.04.03.05 1.8 1.32 3.53 2.12 5.24 2.65.03.01.06 0 .07-.02.4-.55.76-1.13 1.07-1.74.02-.04 0-.08-.04-.09-.57-.22-1.11-.48-1.64-.78-.04-.02-.04-.08-.01-.11.11-.08.22-.17.33-.25.02-.02.05-.02.07-.01 3.44 1.57 7.15 1.57 10.55 0 .02-.01.05-.01.07.01.11.09.22.17.33.26.04.03.04.09-.01.11-.52.31-1.07.56-1.64.78-.04.01-.05.06-.04.09.32.61.68 1.19 1.07 1.74.03.01.06.02.09.01 1.72-.53 3.45-1.33 5.25-2.65.02-.01.03-.03.03-.05.44-4.53-.73-8.46-3.1-11.95-.01-.01-.02-.02-.04-.02zM8.52 14.91c-1.03 0-1.89-.95-1.89-2.12s.84-2.12 1.89-2.12c1.06 0 1.9.96 1.89 2.12 0 1.17-.84 2.12-1.89 2.12zm6.97 0c-1.03 0-1.89-.95-1.89-2.12s.84-2.12 1.89-2.12c1.06 0 1.9.96 1.89 2.12 0 1.17-.83 2.12-1.89 2.12z"
+            />
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          onclick="showToast('Signed in as Yash GS (yashgs.khatri@gmail.com)')"
+          class="h-8 w-8 overflow-hidden rounded-full border border-white/80 bg-emerald-900 shadow-sm ring-1 ring-black/10 transition hover:scale-105 focus:outline-none"
+          aria-label="Account Profile"
+        >
+          <img
+            src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&q=80"
+            onerror="this.src='https://placehold.co/64x64/1e3a2f/ffffff?text=Y'"
+            alt="User avatar"
+            class="h-full w-full object-cover"
+          />
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Asymmetric Two-Column Content -->
+    <main class="mx-auto flex w-full max-w-[1440px] flex-1 items-center px-6 pb-20 pt-8 sm:px-12 lg:px-20 md:pb-24">
+      <div class="grid w-full grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10">
+        <!-- Left Column: Editorial Headline, Copy, and CTA -->
+        <section class="lg:col-span-5">
+          <h1
+            class="text-[2.5rem] leading-[1.14] tracking-[-0.028em] text-[#1f1f1f] sm:text-[3rem] lg:text-[3.35rem]"
+            style="font-weight: 440; font-variation-settings: 'wght' 440;"
+          >
+            The new CC is coming to you soon
+          </h1>
+
+          <p class="mt-5 max-w-[440px] text-[17px] leading-[1.58] text-[#5f6368] sm:text-[18px]">
+            We're gradually opening up access to the upgraded CC experience. You don't need to do a thing—we'll notify
+            you by email as soon as your turn arrives.
+          </p>
+
+          <div class="mt-10">
+            <button
+              type="button"
+              onclick="showToast('Navigating back home...')"
+              class="inline-flex items-center justify-center rounded-full bg-[#1f1f1f] px-8 py-3.5 text-[15px] font-medium text-white shadow-sm transition duration-200 hover:bg-[#333333] active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-[#1f1f1f]/30"
+            >
+              Go Back Home
+            </button>
+          </div>
+        </section>
+
+        <!-- Spacer / Visual Breathing Room -->
+        <div class="hidden lg:col-span-1 lg:block" aria-hidden="true"></div>
+
+        <!-- Right Column: Floating Frosted Waitlist Status Card -->
+        <section class="flex justify-start lg:col-span-6 lg:justify-end">
+          <div class="glass-card flex w-full max-w-[660px] flex-wrap items-center justify-between gap-5 rounded-[26px] px-7 py-6 sm:px-9 sm:py-7">
+            <!-- User Info -->
+            <div class="flex min-w-0 items-center gap-4">
+              <div
+                class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#f1f3f4] text-[#5f6368]"
+                aria-hidden="true"
+              >
+                <svg
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <p class="truncate text-[17px] font-medium text-[#1f1f1f]">Yash GS</p>
+                <p class="truncate text-[15px] text-[#5f6368]">yashgs.khatri@gmail.com</p>
+              </div>
+            </div>
+
+            <!-- Waitlisted Status Pill -->
+            <div
+              class="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#f1f3f4] px-4 py-2 text-[14px] font-medium text-[#3c4043]"
+            >
+              <span>Waitlisted</span>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                class="text-[#5f6368]"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <polyline points="12 7 12 12 15 14" />
+              </svg>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Custom Non-Blocking Toast Message Box -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="pointer-events-none fixed bottom-6 left-1/2 z-50 hidden -translate-x-1/2 rounded-full bg-[#1f1f1f] px-5 py-2.5 text-[13px] font-medium text-white shadow-lg"
+  ></div>
+
+  <script>
+    let toastTimer = null;
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      if (!toast) return;
+      toast.textContent = message;
+      toast.classList.remove('hidden', 'toast-enter');
+      // Force reflow so the animation replays cleanly on consecutive clicks
+      void toast.offsetWidth;
+      toast.classList.add('toast-enter');
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
+    }
+  </script>
+</body>
+</html>
